@@ -25,15 +25,13 @@
 #define FICHIER_SALLES "salles.cfg"
 #define FICHIER_RESA   "reservations.txt"
 
-/* ---------- Lecture securisee au clavier ----------
- * On lit toute la ligne avec fgets, puis on analyse avec sscanf.
- * Ainsi une saisie fausse (ex: "n3" au lieu de "3") ne bloque plus le programme. */
+
 int lireEntier(void)
 {
     char ligne[100];
     int n;
-    if (fgets(ligne, sizeof(ligne), stdin) == NULL) return 0;   /* fin de saisie */
-    if (sscanf(ligne, "%d", &n) != 1) return -1;                /* saisie invalide */
+    if (fgets(ligne, sizeof(ligne), stdin) == NULL) return 0;
+    if (sscanf(ligne, "%d", &n) != 1) return -1;
     return n;
 }
 
@@ -66,7 +64,7 @@ typedef struct salle {
     int capacite;
     float tarif_horaire;
     char equipements[100];
-    int nb_resa;              /* utilise seulement pour les statistiques */
+    int nb_resa;
     struct salle *suivant;
 } salle;
 
@@ -74,28 +72,28 @@ typedef struct reservation {
     int id;
     char nom_client[50];
     char nom_salle[50];
-    char date[11];            /* format AAAA-MM-JJ */
+    char date[11];
     int heure_debut;
     int heure_fin;
     int nombre_personnes;
     float tarif;
-    char statut[15];          /* "confirmee" ou "annulee" */
+    char statut[15];
     struct reservation *suivant;
 } reservation;
 
-/* Listes globales */
+
 salle *listeSalles = NULL;
 reservation *listeResa = NULL;
 int prochainId = 1;
 
-/* Prototypes : fonctions des taches suivantes utilisees plus haut */
+
 float calculerTarif(salle *s, int debut, int fin);
 void genererFacture(reservation *r);
 void sauvegarderSalles(void);
 void sauvegarderResa(void);
-void empilerAnnulation(int id);   /* tache 7 */
+void empilerAnnulation(int id);
 
-/* Ajouter une salle en tete (comme ajouterDebut du cours) */
+
 salle *ajouterSalleDebut(salle *liste, char *nom, int cap, float tarif, char *equip)
 {
     salle *nouveau = malloc(sizeof(salle));
@@ -109,7 +107,7 @@ salle *ajouterSalleDebut(salle *liste, char *nom, int cap, float tarif, char *eq
     return nouveau;
 }
 
-/* Ajouter une reservation en fin de liste (comme ajouterFin du cours) */
+
 reservation *ajouterResaFin(reservation *liste, reservation r)
 {
     reservation *nouveau = malloc(sizeof(reservation));
@@ -195,7 +193,7 @@ void libererResa(reservation *liste)
  *    - calcul automatique du tarif (voir tache 3)
  * ============================================================ */
 
-/* Verifie le format AAAA-MM-JJ (verification simple) */
+
 int dateValide(char *date)
 {
     int a, m, j;
@@ -204,8 +202,6 @@ int dateValide(char *date)
     return (a >= 2000 && m >= 1 && m <= 12 && j >= 1 && j <= 31);
 }
 
-/* Retourne 1 si la salle est libre, 0 si chevauchement.
-   Deux creneaux [d1,f1[ et [d2,f2[ se chevauchent si d1 < f2 ET d2 < f1 */
 int estDisponible(char *nomSalle, char *date, int debut, int fin)
 {
     reservation *r = listeResa;
@@ -253,26 +249,24 @@ void nouvelleReservation(void)
     printf("Nombre de personnes : ");
     r.nombre_personnes = lireEntier();
 
-    /* Verification 1 : capacite suffisante */
     if (r.nombre_personnes <= 0 || r.nombre_personnes > choix->capacite) {
         printf("Refuse : capacite insuffisante (max %d).\n", choix->capacite);
         return;
     }
-    /* Verification 2 : disponibilite / pas de chevauchement */
     if (!estDisponible(r.nom_salle, r.date, r.heure_debut, r.heure_fin)) {
         printf("Refuse : la salle est deja reservee sur ce creneau.\n");
         return;
     }
 
-    /* Calcul automatique du tarif (tache 3) */
+
     r.tarif = calculerTarif(choix, r.heure_debut, r.heure_fin);
     r.id = prochainId++;
     strcpy(r.statut, "confirmee");
 
     listeResa = ajouterResaFin(listeResa, r);
-    sauvegarderResa();                       /* tache 6 : sauvegarde auto */
+    sauvegarderResa();
     printf("Reservation n%d confirmee. Cout total : %.2f DT\n", r.id, r.tarif);
-    genererFacture(&r);                      /* tache 4 */
+    genererFacture(&r);
 }
 
 void annulerReservation(void)
@@ -284,8 +278,8 @@ void annulerReservation(void)
     if (r == NULL) { printf("Reservation introuvable.\n"); return; }
     if (strcmp(r->statut, "annulee") == 0) { printf("Deja annulee.\n"); return; }
     strcpy(r->statut, "annulee");
-    empilerAnnulation(id);                   /* tache 7 */
-    sauvegarderResa();                       /* tache 6 : sauvegarde auto */
+    empilerAnnulation(id);
+    sauvegarderResa();
     printf("Reservation %d annulee.\n", id);
 }
 
@@ -296,13 +290,11 @@ void annulerReservation(void)
  *    - tarifs sauvegardes dans un fichier de configuration
  * ============================================================ */
 
-/* Cout total = tarif_horaire x duree */
 float calculerTarif(salle *s, int debut, int fin)
 {
     return s->tarif_horaire * (fin - debut);
 }
 
-/* Sauvegarde des tarifs dans salles.cfg */
 void sauvegarderSalles(void)
 {
     FILE *f = fopen(FICHIER_SALLES, "w");
@@ -323,7 +315,6 @@ void chargerSalles(void)
     float tarif;
 
     if (f == NULL) {
-        /* Premier lancement : 3 salles par defaut, chacune avec son tarif */
         listeSalles = ajouterSalleDebut(listeSalles, "Salle_A", 10, 20.0, "projecteur,wifi");
         listeSalles = ajouterSalleDebut(listeSalles, "Salle_B", 30, 45.0, "projecteur,sono,wifi");
         listeSalles = ajouterSalleDebut(listeSalles, "Salle_C", 100, 120.0, "scene,sono,climatisation");
@@ -404,7 +395,7 @@ void afficherStatistiques(void)
 
     for (r = listeResa; r != NULL; r = r->suivant) {
         if (strcmp(r->statut, "confirmee") == 0) {
-            int mois = atoi(r->date + 5);    /* saute "AAAA-" */
+            int mois = atoi(r->date + 5);
             if (mois >= 1 && mois <= 12)
                 parMois[mois]++;
         }
@@ -423,7 +414,7 @@ void afficherStatistiques(void)
                 max = s;
         if (max == NULL) break;
         printf("%d. %s (%d reservation(s))\n", rang++, max->nom, max->nb_resa);
-        max->nb_resa = -1;   /* marquee comme deja affichee */
+        max->nb_resa = -1;
     }
 }
 
@@ -452,7 +443,7 @@ void sauvegarderResa(void)
 void chargerResa(void)
 {
     FILE *f = fopen(FICHIER_RESA, "r");
-    if (f == NULL) return;   /* pas encore de fichier : liste vide */
+    if (f == NULL) return;
     reservation r;
     while (fscanf(f, "%d %49s %49s %10s %d %d %d %f %14s",
                   &r.id, r.nom_client, r.nom_salle, r.date,
@@ -479,7 +470,6 @@ typedef struct pileElem {
 
 pileElem *pileAnnulations = NULL;
 
-/* push : on empile en tete de liste */
 void empilerAnnulation(int id)
 {
     pileElem *e = malloc(sizeof(pileElem));
@@ -489,7 +479,6 @@ void empilerAnnulation(int id)
     pileAnnulations = e;
 }
 
-/* pop : on depile depuis la tete ; retourne -1 si la pile est vide */
 int depilerAnnulation(void)
 {
     if (pileAnnulations == NULL) return -1;
@@ -529,8 +518,8 @@ int main(void)
 {
     int choix;
 
-    chargerSalles();      /* tache 3 */
-    chargerResa();        /* tache 6 */
+    chargerSalles();
+    chargerResa();
 
     do {
         printf("\n===== GESTION DES RESERVATIONS =====\n");
