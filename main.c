@@ -15,8 +15,6 @@
  * Compilation :  gcc -Wall -o reservation main.c
  * Execution   :  ./reservation
  *
- * Saisie : pas d'espaces (utiliser _ ou -). Date : 2026-12-20 ; heures : 9 et 11
- */
 
 #include <stdio.h>
 #include <stdlib.h>
